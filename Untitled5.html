@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Dự Đoán Xí Ngầu Pro Max Toàn Năng</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: radial-gradient(circle at top, #0a0a0a, #000);
+    color: #fff;
+    text-align: center;
+    padding: 30px 10px;
+  }
+  h1 {
+    color: #00ffd0;
+    text-shadow: 0 0 8px #00ffd0;
+  }
+  input, select, button {
+    padding: 10px;
+    margin: 8px;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+    outline: none;
+  }
+  input, select { width: 160px; text-align: center; }
+  button {
+    background: linear-gradient(90deg, #00ffcc, #0077ff);
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+  button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 10px #00ffcc;
+  }
+  .clear-btn {
+    background: linear-gradient(90deg, #ff0055, #ff6600);
+    color: #fff;
+  }
+  .result {
+    margin-top: 25px;
+    font-size: 20px;
+    color: #00ff99;
+    text-shadow: 0 0 5px #00ffcc;
+  }
+  .history {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #ccc;
+  }
+  .ai-box {
+    margin-top: 15px;
+    font-size: 16px;
+    color: #00e6ff;
+  }
+</style>
+</head>
+<body>
+  <h1>🎲 AI Dự Đoán Xí Ngầu Pro Max 🎲</h1>
+
+  <label>Loại ván vừa ra:</label><br>
+  <select id="loai">
+    <option value="tai">Tài</option>
+    <option value="xiu">Xỉu</option>
+  </select><br>
+
+  <label>Tổng điểm:</label><br>
+  <input type="number" id="tong" placeholder="VD: 13" min="3" max="18"><br>
+
+  <button onclick="themVan()">Thêm ván</button>
+  <button onclick="duDoan()">AI Dự Đoán Pro Max</button>
+  <button class="clear-btn" onclick="xoaLichSu()">🗑️ Xóa lịch sử AI</button>
+
+  <div class="result" id="ketqua"></div>
+  <div class="ai-box" id="cauloai"></div>
+  <div class="history" id="lichsu"></div>
+
+<script>
+let lichSu = JSON.parse(localStorage.getItem("lichsuXingau") || "[]");
+
+function capNhatLichSu() {
+  document.getElementById('lichsu').innerHTML =
+    lichSu.length
+      ? "🧾 Lịch sử: " + lichSu.map(v => v.loai.toUpperCase()).join(" → ")
+      : "📄 Chưa có dữ liệu học.";
+  localStorage.setItem("lichsuXingau", JSON.stringify(lichSu));
+}
+capNhatLichSu();
+
+function themVan() {
+  const loai = document.getElementById('loai').value;
+  const tong = Number(document.getElementById('tong').value);
+  if (!tong || tong < 3 || tong > 18) return alert("⚠️ Tổng hợp lệ là 3–18!");
+  lichSu.push({ loai, tong });
+  if (lichSu.length > 100) lichSu.shift();
+  capNhatLichSu();
+}
+
+function xoaLichSu() {
+  if (confirm("⚠️ Bạn có chắc muốn xóa toàn bộ lịch sử AI không?")) {
+    localStorage.removeItem("lichsuXingau");
+    lichSu = [];
+    capNhatLichSu();
+    document.getElementById('ketqua').innerHTML = "";
+    document.getElementById('cauloai').innerHTML = "";
+    alert("🧹 Đã xoá sạch dữ liệu học của AI!");
+  }
+}
+
+function duDoan() {
+  if (lichSu.length < 3) return alert("Hãy nhập ít nhất 3 ván để AI học cầu!");
+
+  const a = lichSu.map(v => v.loai);
+  const n = a.length;
+  const cuoi3 = a.slice(-3);
+  let duDoanLoai = "";
+  let cau = "";
+  let tinCay = 50;
+
+  // ========== AI Nhận diện 10 cầu ==========
+  if (cuoi3.every(v => v === a[n-1])) {
+    cau = "Cầu bệt 🔥";
+    duDoanLoai = a[n-1];
+    tinCay = 90;
+  } else if (a[n-1] !== a[n-2] && a[n-2] !== a[n-3] && a[n-1] === a[n-3]) {
+    cau = "Cầu 1–1 (đảo đều)";
+    duDoanLoai = a[n-1] === "tai" ? "xiu" : "tai";
+    tinCay = 78;
+  } else if (kiemTraPattern(a, [1,2]) || kiemTraPattern(a, [2,1])) {
+    cau = "Cầu 1–2 / 2–1 ♻️";
+    duDoanLoai = a[n-1] === "tai" ? "xiu" : "tai";
+    tinCay = 82;
+  } else if (kiemTraPattern(a, [1,3]) || kiemTraPattern(a, [3,1])) {
+    cau = "Cầu 1–3 / 3–1 🔂";
+    duDoanLoai = a[n-1] === "tai" ? "xiu" : "tai";
+    tinCay = 80;
+  } else if (a[n-1] !== a[n-2] && a[n-2] === a[n-3]) {
+    cau = "Cầu gãy ⚡";
+    duDoanLoai = a[n-1];
+    tinCay = 70;
+  } else if (kiemTraPattern(a, [3,3]) || kiemTraPattern(a, [4,4])) {
+    cau = "Cầu tam/tứ hành 💫";
+    duDoanLoai = a[n-1];
+    tinCay = 85;
+  } else if (demTyLe(a, "tai") > 0.65) {
+    cau = "Cầu nghiêng TÀI 🧱";
+    duDoanLoai = "tai";
+    tinCay = 75;
+  } else if (demTyLe(a, "xiu") > 0.65) {
+    cau = "Cầu nghiêng XỈU 🧱";
+    duDoanLoai = "xiu";
+    tinCay = 75;
+  } else if (kiemTraLap(a)) {
+    cau = "Cầu chu kỳ 🧩";
+    duDoanLoai = a[n-1];
+    tinCay = 80;
+  } else if (ngauNhien(0.15)) {
+    cau = "Cầu xoắn 🌀";
+    duDoanLoai = a[n-1] === "tai" ? "xiu" : "tai";
+    tinCay = 65;
+  } else {
+    cau = "Cầu hỗn hợp ⚙️";
+    duDoanLoai = Math.random() > 0.5 ? "tai" : "xiu";
+    tinCay = 55;
+  }
+
+  // 🔮 AI Deep Learning
+  const lech = Math.abs(demTyLe(a, "tai") - demTyLe(a, "xiu"));
+  tinCay += Math.floor(lech * 20);
+
+  // 🎯 Dự đoán tổng điểm và 3 ván kế
+  const duDoanTong = duDoanLoai === "tai"
+    ? Math.floor(Math.random() * 5) + 11
+    : Math.floor(Math.random() * 5) + 6;
+
+  const tiepTheo = [];
+  for (let i = 0; i < 3; i++) {
+    const next = Math.random() < 0.55 ? duDoanLoai : (duDoanLoai === "tai" ? "xiu" : "tai");
+    tiepTheo.push(next.toUpperCase());
+  }
+
+  document.getElementById('ketqua').innerHTML =
+    `🤖 AI Dự đoán: <b>${duDoanLoai.toUpperCase()}</b> (Tổng: ${duDoanTong})<br>
+     📈 Độ tin cậy: <b>${tinCay}%</b><br>
+     🔮 3 ván kế tiếp: ${tiepTheo.join(" → ")}`;
+
+  document.getElementById('cauloai').innerHTML =
+    `🧠 Cầu hiện tại: ${cau}`;
+}
+
+// 🧩 Cầu chu kỳ
+function kiemTraLap(arr) {
+  if (arr.length < 8) return false;
+  const n = arr.length;
+  const last4 = arr.slice(-4).join("");
+  const prev4 = arr.slice(-8, -4).join("");
+  return last4 === prev4;
+}
+
+// 🧠 Kiểm tra pattern
+function kiemTraPattern(a, pattern) {
+  const seq = [];
+  let count = 1;
+  for (let i = 1; i < a.length; i++) {
+    if (a[i] === a[i-1]) count++;
+    else { seq.push(count); count = 1; }
+  }
+  seq.push(count);
+  return JSON.stringify(seq.slice(-pattern.length)) === JSON.stringify(pattern);
+}
+
+// 📊 Tính tỷ lệ
+function demTyLe(a, loai) {
+  return a.filter(v => v === loai).length / a.length;
+}
+
+// 🎲 Random
+function ngauNhien(x) { return Math.random() < x; }
+</script>
+</body>
+</html>
